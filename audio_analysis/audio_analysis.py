@@ -2,7 +2,7 @@ import os
 from audio_analysis.audio_processing import (
     load_audio_file, get_bit_depth_info, calculate_fft_parameters,
     analyze_frequency_content, calculate_spectral_features,
-    estimate_high_frequency_content, estimate_dynamic_range_and_bit_depth
+    estimate_high_frequency_content, estimate_effective_bit_depth
 )
 from audio_analysis.audio_plotting import (
     plot_waveform, plot_spectral_features, plot_frequency_spectrum,
@@ -59,8 +59,8 @@ def analyze_audio_files(files, folder_path):
             # Additional analysis
             highest_freq, estimated_sample_rate = estimate_high_frequency_content(
                 S_mean, freqs)
-            dynamic_range_db, estimated_bit_depth = estimate_dynamic_range_and_bit_depth(
-                y)
+            effective_bit_depth = estimate_effective_bit_depth(audio_file)
+            effective_bit_depth_text = f"{effective_bit_depth} bits" if effective_bit_depth else "N/A"
             significant_freq_text = f"{highest_freq:.2f} Hz" if highest_freq else "No significant frequency content detected."
             estimated_sample_rate_text = f"{estimated_sample_rate / 1000:.2f} kHz" if estimated_sample_rate else "N/A"
 
@@ -73,8 +73,7 @@ def analyze_audio_files(files, folder_path):
               <tr><td><strong>Using n_fft =</strong></td><td>{n_fft}</td></tr>
               <tr><td><strong>Significant frequency content up to:</strong></td><td>{significant_freq_text}</td></tr>
               <tr><td><strong>Estimated Real Sample Rate:</strong></td><td>{estimated_sample_rate_text}</td></tr>
-              <tr><td><strong>Estimated Dynamic Range:</strong></td><td>{dynamic_range_db:.2f} dB</td></tr>
-              <tr><td><strong>Estimated Effective Bit Depth:</strong></td><td>{estimated_bit_depth} bits PCM</td></tr>
+              <tr><td><strong>Effective Bit Depth:</strong></td><td>{effective_bit_depth_text}</td></tr>
             </table>
             """
 

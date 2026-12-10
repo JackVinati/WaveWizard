@@ -56,14 +56,25 @@ def calculate_spectral_features(y, sr):
     spectral_bandwidth = librosa.feature.spectral_bandwidth(y=y, sr=sr)[0]
     spectral_rolloff = librosa.feature.spectral_rolloff(
         y=y, sr=sr, roll_percent=0.85)[0]
-    times = librosa.times_like(spectral_centroids)
+    times = librosa.times_like(spectral_centroids, sr=sr)
     return spectral_centroids, spectral_bandwidth, spectral_rolloff, times
 
 
-def estimate_dynamic_range_and_bit_depth(y):
-    """Estimate effective bit depth and dynamic range."""
-    signal_rms = np.sqrt(np.mean(y ** 2))
-    noise_floor = np.percentile(np.abs(y), 0.1)
-    dynamic_range_db = 20 * np.log10(signal_rms / (noise_floor + 1e-10))
-    estimated_bit_depth = int(np.ceil(dynamic_range_db / 6.02))
-    return dynamic_range_db, estimated_bit_depth
+def estimate_effective_bit_depth(audio_file):
+    """Count the bits that are used, leaving out the lowest ones that are zero in every sample.
+
+    16-bit audio saved as 24-bit has its lowest 8 bits at zero, so this returns 16 for it. Dither
+    added in the conversion fills those bits, and then it returns 24. Returns None when there is
+    nothing to count: lossy and floating point files, and digital silence.
+    """
+    used = 0
+    with sf.SoundFile(audio_file) as f:
+        if not f.subtype.startswith(('PCM_', 'ALAC_')):
+            return None
+        # Read as int32, every integer format has its highest bit at the top, whatever its size.
+        for block in f.blocks(blocksize=1 << 20, dtype='int32'):
+            used |= int(np.bitwise_or.reduce(block, axis=None)) & 0xFFFFFFFF
+    if used == 0:
+        return None
+    unused_low_bits = (used & -used).bit_length() - 1
+    return 32 - unused_low_bits
